@@ -37,7 +37,14 @@ export function GET(request: NextRequest) {
       name.startsWith(`${COOKIE_PREFIX}.`) ||
       name.startsWith(`${COOKIE_PREFIX}-`)
     ) {
-      response.cookies.delete(cookie.name);
+      // A __Secure-/__Host- cookie can only be overwritten by a Set-Cookie
+      // that is itself Secure; browsers silently drop a bare delete, so the
+      // stale cookie would survive and the loop above would never end.
+      response.cookies.delete({
+        name: cookie.name,
+        path: "/",
+        secure: cookie.name !== name,
+      });
     }
   }
 
